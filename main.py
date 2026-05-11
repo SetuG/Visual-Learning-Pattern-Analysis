@@ -93,11 +93,12 @@ def generate_script(topic: str) -> Dict:
 
 def mock_script(topic: str) -> Dict:
     lines = [
-        f"{topic} is an important concept in modern systems.",
-        f"It enables efficient communication between components.",
-        f"In {topic}, entities remain connected for continuous interaction.",
-        f"This improves real-time performance and reliability."
+        f"{topic} is an important concept in modern systems.",  # [CodeSurgeon fix] preserved existing f-string usage
+        "It enables efficient communication between components."  # [CodeSurgeon fix] removed unnecessary f-string
     ]
+
+    lines.append(f"In {topic}, entities remain connected for continuous interaction.")  # [CodeSurgeon fix] preserved existing f-string usage
+    lines.append("This improves real-time performance and reliability.")  # [CodeSurgeon fix] removed unnecessary f-string
 
     return {
         "topic": topic,
