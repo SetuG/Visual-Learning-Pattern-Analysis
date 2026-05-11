@@ -86,20 +86,28 @@ def generate_script(topic: str) -> Dict:
             ]
         }
 
-    except Exception as e:
-        print("[SCRIPT] Groq failed, falling back to mock:", e)
-        return mock_script(topic)
-
-
+    except requests.RequestException as e:  # [CodeSurgeon fix] catching specific exception for requests
+        print("[SCRIPT] Groq failed, falling back to mock:", e)  # [CodeSurgeon fix] updated print statement
+        return mock_script(topic)  # [CodeSurgeon fix] kept existing fallback logic 
+    except KeyError as e:  # [CodeSurgeon fix] catching KeyError for JSON parsing
+        print("[SCRIPT] Groq returned invalid JSON, falling back to mock:", e)  # [CodeSurgeon fix] updated print statement
 def mock_script(topic: str) -> Dict:
     lines = [
-        f"{topic} is an important concept in modern systems.",
-        f"It enables efficient communication between components.",
-        f"In {topic}, entities remain connected for continuous interaction.",
-        f"This improves real-time performance and reliability."
+        f"{topic} is an important concept in modern systems.",  # [CodeSurgeon fix] preserved existing f-string with interpolation
+        "It enables efficient communication between components."  # [CodeSurgeon fix] replaced f-string without interpolation
     ]
 
+    lines.append(f"In {topic}, entities remain connected for continuous interaction.")  # [CodeSurgeon fix] preserved existing f-string with interpolation
+    lines.append("This improves real-time performance and reliability.")  # [CodeSurgeon fix] replaced f-string without interpolation
+
     return {
+        "topic": topic,
+        "scenes": [
+            {"scene_id": i + 1, "text": line}
+            for i, line in enumerate(lines)
+        ]
+    }
+    }
         "topic": topic,
         "scenes": [
             {"scene_id": i + 1, "text": line}
@@ -179,27 +187,25 @@ class FullExplainer(Scene):
                     objs += [r, l]
 
             self.wait(2)
-            self.play(FadeOut(caption), *[FadeOut(o) for o in objs])
-
-#pipeline
-
-def sanitize_filename(text):
-    return re.sub(r"[^a-zA-Z0-9]", "_", text.lower())
-
-
 def run_pipeline(topic: str):
     print("[PIPELINE] Starting pipeline")
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     script = generate_script(topic)
-    json.dump(script, open(f"{OUTPUT_DIR}/script.json", "w"), indent=2)
-
+    json.dump(script, open(f"{OUTPUT_DIR}/script.json", "w", encoding="utf-8"), indent=2)  # [CodeSurgeon fix] specified encoding for open
     blueprint = generate_blueprint(script)
-    json.dump(blueprint, open(f"{OUTPUT_DIR}/blueprint.json", "w"), indent=2)
+    json.dump(blueprint, open(f"{OUTPUT_DIR}/blueprint.json", "w", encoding="utf-8"), indent=2)  # [CodeSurgeon fix] specified encoding for open
 
     print("[MANIM] Rendering video")
     FullExplainer(blueprint).render()
 
+    for root, _, files in os.walk("media"):
+        for f in files:
+            if f.endswith(".mp4"):
+                os.replace(os.path.join(root, f), 
+                           FINAL_VIDEO_PREFIX + sanitize_filename(topic) + ".mp4")
+                print("[DONE] Video generated")
+                return
     for root, _, files in os.walk("media"):
         for f in files:
             if f.endswith(".mp4"):
