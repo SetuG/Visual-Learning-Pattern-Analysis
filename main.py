@@ -86,7 +86,7 @@ def generate_script(topic: str) -> Dict:
             ]
         }
 
-    except Exception as e:
+    except (requests.RequestException, RuntimeError, KeyError, ValueError) as e:  # [CodeSurgeon fix] replaced broad Exception with specific exceptions: RequestException for network errors, RuntimeError for explicit raise, KeyError/ValueError for JSON parsing failures
         print("[SCRIPT] Groq failed, falling back to mock:", e)
         return mock_script(topic)
 
@@ -94,9 +94,9 @@ def generate_script(topic: str) -> Dict:
 def mock_script(topic: str) -> Dict:
     lines = [
         f"{topic} is an important concept in modern systems.",
-        f"It enables efficient communication between components.",
+        "It enables efficient communication between components.",  # [CodeSurgeon fix] removed f-string with no interpolation
         f"In {topic}, entities remain connected for continuous interaction.",
-        f"This improves real-time performance and reliability."
+        "This improves real-time performance and reliability."  # [CodeSurgeon fix] removed f-string with no interpolation
     ]
 
     return {
@@ -192,10 +192,10 @@ def run_pipeline(topic: str):
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     script = generate_script(topic)
-    json.dump(script, open(f"{OUTPUT_DIR}/script.json", "w"), indent=2)
+    json.dump(script, open(f"{OUTPUT_DIR}/script.json", "w", encoding="utf-8"), indent=2)  # [CodeSurgeon fix] added explicit encoding to avoid W1514
 
     blueprint = generate_blueprint(script)
-    json.dump(blueprint, open(f"{OUTPUT_DIR}/blueprint.json", "w"), indent=2)
+    json.dump(blueprint, open(f"{OUTPUT_DIR}/blueprint.json", "w", encoding="utf-8"), indent=2)  # [CodeSurgeon fix] added explicit encoding to avoid W1514
 
     print("[MANIM] Rendering video")
     FullExplainer(blueprint).render()
