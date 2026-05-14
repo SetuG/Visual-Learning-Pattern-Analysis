@@ -13,4 +13,6 @@ Given a topic as input, the system performs the following steps:
 - blueprint.json
 - Manim Rendering
 - MP4 Video
+- abcdefg
+- 
 
